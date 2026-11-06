@@ -1,0 +1,60 @@
+check,passed,detail
+merge_benchmark_states_equal_and_valid,true,"after each isolated merge both peers hold equal, valid states"
+merge_benchmark_conflicts_are_genuine,true,every merge with conflict_ratio > 0 detected at least one conflict
+equivalent_final_state[2 peers / 1k rows],true,DELTA and FULL ended with identical state hashes in every repetition
+converged_and_valid[2 peers / 1k rows],true,"all peers equal and PK/UNIQUE/FK/NOT NULL audit clean after sync, both strategies"
+faithful_snapshot_restore[2 peers / 1k rows],true,restored pre-sync peer hashes equal the generated workload's
+peers_diverged_before_sync[2 peers / 1k rows],true,peers had different states before synchronization
+genuine_conflicts[2 peers / 1k rows],true,"19 conflicts in repetition 0 ({FOREIGN_KEY=2, PRIMARY_KEY=2, UNIQUE=15})"
+equivalent_final_state[2 peers / 10k rows],true,DELTA and FULL ended with identical state hashes in every repetition
+converged_and_valid[2 peers / 10k rows],true,"all peers equal and PK/UNIQUE/FK/NOT NULL audit clean after sync, both strategies"
+faithful_snapshot_restore[2 peers / 10k rows],true,restored pre-sync peer hashes equal the generated workload's
+peers_diverged_before_sync[2 peers / 10k rows],true,peers had different states before synchronization
+genuine_conflicts[2 peers / 10k rows],true,"21 conflicts in repetition 0 ({FOREIGN_KEY=3, PRIMARY_KEY=2, UNIQUE=16})"
+equivalent_final_state[2 peers / 50k rows],true,DELTA and FULL ended with identical state hashes in every repetition
+converged_and_valid[2 peers / 50k rows],true,"all peers equal and PK/UNIQUE/FK/NOT NULL audit clean after sync, both strategies"
+faithful_snapshot_restore[2 peers / 50k rows],true,restored pre-sync peer hashes equal the generated workload's
+peers_diverged_before_sync[2 peers / 50k rows],true,peers had different states before synchronization
+genuine_conflicts[2 peers / 50k rows],true,"19 conflicts in repetition 0 ({PRIMARY_KEY=2, UNIQUE=17})"
+equivalent_final_state[4 peers / 1k rows],true,DELTA and FULL ended with identical state hashes in every repetition
+converged_and_valid[4 peers / 1k rows],true,"all peers equal and PK/UNIQUE/FK/NOT NULL audit clean after sync, both strategies"
+faithful_snapshot_restore[4 peers / 1k rows],true,restored pre-sync peer hashes equal the generated workload's
+peers_diverged_before_sync[4 peers / 1k rows],true,peers had different states before synchronization
+genuine_conflicts[4 peers / 1k rows],true,"69 conflicts in repetition 0 ({FOREIGN_KEY=15, PRIMARY_KEY=11, UNIQUE=43})"
+equivalent_final_state[4 peers / 10k rows],true,DELTA and FULL ended with identical state hashes in every repetition
+converged_and_valid[4 peers / 10k rows],true,"all peers equal and PK/UNIQUE/FK/NOT NULL audit clean after sync, both strategies"
+faithful_snapshot_restore[4 peers / 10k rows],true,restored pre-sync peer hashes equal the generated workload's
+peers_diverged_before_sync[4 peers / 10k rows],true,peers had different states before synchronization
+genuine_conflicts[4 peers / 10k rows],true,"68 conflicts in repetition 0 ({FOREIGN_KEY=12, PRIMARY_KEY=11, UNIQUE=45})"
+equivalent_final_state[4 peers / 50k rows],true,DELTA and FULL ended with identical state hashes in every repetition
+converged_and_valid[4 peers / 50k rows],true,"all peers equal and PK/UNIQUE/FK/NOT NULL audit clean after sync, both strategies"
+faithful_snapshot_restore[4 peers / 50k rows],true,restored pre-sync peer hashes equal the generated workload's
+peers_diverged_before_sync[4 peers / 50k rows],true,peers had different states before synchronization
+genuine_conflicts[4 peers / 50k rows],true,"62 conflicts in repetition 0 ({FOREIGN_KEY=4, PRIMARY_KEY=11, UNIQUE=47})"
+equivalent_final_state[8 peers / 1k rows],true,DELTA and FULL ended with identical state hashes in every repetition
+converged_and_valid[8 peers / 1k rows],true,"all peers equal and PK/UNIQUE/FK/NOT NULL audit clean after sync, both strategies"
+faithful_snapshot_restore[8 peers / 1k rows],true,restored pre-sync peer hashes equal the generated workload's
+peers_diverged_before_sync[8 peers / 1k rows],true,peers had different states before synchronization
+genuine_conflicts[8 peers / 1k rows],true,"163 conflicts in repetition 0 ({FOREIGN_KEY=35, PRIMARY_KEY=38, UNIQUE=90})"
+equivalent_final_state[8 peers / 10k rows],true,DELTA and FULL ended with identical state hashes in every repetition
+converged_and_valid[8 peers / 10k rows],true,"all peers equal and PK/UNIQUE/FK/NOT NULL audit clean after sync, both strategies"
+faithful_snapshot_restore[8 peers / 10k rows],true,restored pre-sync peer hashes equal the generated workload's
+peers_diverged_before_sync[8 peers / 10k rows],true,peers had different states before synchronization
+genuine_conflicts[8 peers / 10k rows],true,"174 conflicts in repetition 0 ({FOREIGN_KEY=46, PRIMARY_KEY=36, UNIQUE=92})"
+equivalent_final_state[16 peers / 1k rows],true,DELTA and FULL ended with identical state hashes in every repetition
+converged_and_valid[16 peers / 1k rows],true,"all peers equal and PK/UNIQUE/FK/NOT NULL audit clean after sync, both strategies"
+faithful_snapshot_restore[16 peers / 1k rows],true,restored pre-sync peer hashes equal the generated workload's
+peers_diverged_before_sync[16 peers / 1k rows],true,peers had different states before synchronization
+genuine_conflicts[16 peers / 1k rows],true,"336 conflicts in repetition 0 ({FOREIGN_KEY=58, PRIMARY_KEY=81, UNIQUE=197})"
+equivalent_final_state[16 peers / 10k rows],true,DELTA and FULL ended with identical state hashes in every repetition
+converged_and_valid[16 peers / 10k rows],true,"all peers equal and PK/UNIQUE/FK/NOT NULL audit clean after sync, both strategies"
+faithful_snapshot_restore[16 peers / 10k rows],true,restored pre-sync peer hashes equal the generated workload's
+peers_diverged_before_sync[16 peers / 10k rows],true,peers had different states before synchronization
+genuine_conflicts[16 peers / 10k rows],true,"406 conflicts in repetition 0 ({FOREIGN_KEY=137, PRIMARY_KEY=76, UNIQUE=193})"
+order_independent_hash[4 peers / 10k rows],true,10 orders -> 1 distinct final hash(es)
+orders_converged_and_valid[4 peers / 10k rows],true,every order converged to a constraint-valid state
+orders_genuine_conflicts[4 peers / 10k rows],true,min conflicts over orders = 68
+order_independent_hash[8 peers / 10k rows],true,10 orders -> 1 distinct final hash(es)
+orders_converged_and_valid[8 peers / 10k rows],true,every order converged to a constraint-valid state
+orders_genuine_conflicts[8 peers / 10k rows],true,min conflicts over orders = 174
+all_three_conflict_types_exercised,true,"PRIMARY_KEY, UNIQUE and FOREIGN_KEY conflicts each occurred in at least one configuration"

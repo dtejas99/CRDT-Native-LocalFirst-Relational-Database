@@ -1,0 +1,43 @@
+ANVIL benchmark suite, profile 'standard', seed 42, sections [latency, merge, sync, orders, memory]
+warm-up (2 passes, results discarded)
+[1/5] statement latency and throughput
+  latency: dataset 1k rows, 500 samples x 3 reps
+  latency: dataset 10k rows, 500 samples x 3 reps
+  latency: dataset 50k rows, 100 samples x 3 reps
+[2/5] CRDT merge with and without conflicts
+  merge: base 1k, 200 ops/peer, conflict ratio 0.0
+  merge: base 1k, 200 ops/peer, conflict ratio 0.25
+  merge: base 1k, 200 ops/peer, conflict ratio 0.5
+  merge: base 1k, 200 ops/peer, conflict ratio 1.0
+  merge: base 1k, 1000 ops/peer, conflict ratio 0.0
+  merge: base 1k, 1000 ops/peer, conflict ratio 0.25
+  merge: base 1k, 1000 ops/peer, conflict ratio 0.5
+  merge: base 1k, 1000 ops/peer, conflict ratio 1.0
+  merge: base 10k, 200 ops/peer, conflict ratio 0.0
+  merge: base 10k, 200 ops/peer, conflict ratio 0.25
+  merge: base 10k, 200 ops/peer, conflict ratio 0.5
+  merge: base 10k, 200 ops/peer, conflict ratio 1.0
+  merge: base 10k, 1000 ops/peer, conflict ratio 0.0
+  merge: base 10k, 1000 ops/peer, conflict ratio 0.25
+  merge: base 10k, 1000 ops/peer, conflict ratio 0.5
+  merge: base 10k, 1000 ops/peer, conflict ratio 1.0
+[3/5] DELTA vs FULL synchronization, peer scaling
+  sync: 2 peers, base 1k rows, 200 offline ops/peer
+  sync: 2 peers, base 10k rows, 200 offline ops/peer
+  sync: 2 peers, base 50k rows, 200 offline ops/peer
+  sync: 4 peers, base 1k rows, 200 offline ops/peer
+  sync: 4 peers, base 10k rows, 200 offline ops/peer
+  sync: 4 peers, base 50k rows, 200 offline ops/peer
+  sync: 8 peers, base 1k rows, 200 offline ops/peer
+  sync: 8 peers, base 10k rows, 200 offline ops/peer
+  sync: 16 peers, base 1k rows, 200 offline ops/peer
+  sync: 16 peers, base 10k rows, 200 offline ops/peer
+[4/5] synchronization orders
+  orders: 4 peers, base 10k rows, 10 orders
+  orders: 8 peers, base 10k rows, 10 orders
+[5/5] memory
+  memory: 1k rows x 20 peer(s) per reading, 3 fresh JVMs
+  memory: 10k rows x 2 peer(s) per reading, 3 fresh JVMs
+  memory: 50k rows x 1 peer(s) per reading, 3 fresh JVMs
+done in 143 s; validation ALL PASSED
+wrote 7 CSV files, results.json, environment.json, 9 SVG graphs, REPORT.md to /tmp/final/phase2

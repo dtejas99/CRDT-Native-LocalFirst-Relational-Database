@@ -1,0 +1,21 @@
+peers,base_rows,order_kind,order,sync_ms,transfers,ops_shipped,payload_bytes,conflicts,final_hash_prefix,converged,valid
+4,10000,forward,A > B > C > D,176.168,12,1836,358204,68,865be4e473a6,true,true
+4,10000,reverse,D > C > B > A,170.680,12,1836,358204,68,865be4e473a6,true,true
+4,10000,random(seed=142),B > D > A > C,216.709,12,1836,358204,68,865be4e473a6,true,true
+4,10000,random(seed=143),B > A > D > C,174.096,12,1836,358204,68,865be4e473a6,true,true
+4,10000,random(seed=144),A > B > D > C,169.777,12,1836,358204,68,865be4e473a6,true,true
+4,10000,random(seed=145),A > D > B > C,229.885,12,1836,358204,68,865be4e473a6,true,true
+4,10000,random(seed=146),B > D > A > C,201.622,12,1836,358204,68,865be4e473a6,true,true
+4,10000,random(seed=147),A > B > D > C,174.947,12,1836,358204,68,865be4e473a6,true,true
+4,10000,random(seed=148),A > B > D > C,174.688,12,1836,358204,68,865be4e473a6,true,true
+4,10000,random(seed=149),A > D > B > C,229.073,12,1836,358204,68,865be4e473a6,true,true
+8,10000,forward,A > B > C > D > E > F > G > H,352.687,28,8442,1639660,174,8ff664564103,true,true
+8,10000,reverse,H > G > F > E > D > C > B > A,588.811,28,8442,1639660,174,8ff664564103,true,true
+8,10000,random(seed=142),D > G > C > B > H > E > A > F,598.852,28,8442,1639660,174,8ff664564103,true,true
+8,10000,random(seed=143),B > A > C > G > D > H > E > F,563.217,28,8442,1639660,174,8ff664564103,true,true
+8,10000,random(seed=144),A > H > B > G > D > E > C > F,650.754,28,8442,1639660,174,8ff664564103,true,true
+8,10000,random(seed=145),C > B > E > A > D > H > G > F,588.313,28,8442,1639660,174,8ff664564103,true,true
+8,10000,random(seed=146),C > A > H > E > B > G > D > F,685.061,28,8442,1639660,174,8ff664564103,true,true
+8,10000,random(seed=147),B > G > H > D > C > E > A > F,689.373,28,8442,1639660,174,8ff664564103,true,true
+8,10000,random(seed=148),B > G > A > D > E > H > C > F,727.336,28,8442,1639660,174,8ff664564103,true,true
+8,10000,random(seed=149),E > D > C > B > A > H > G > F,640.290,28,8442,1639660,174,8ff664564103,true,true
