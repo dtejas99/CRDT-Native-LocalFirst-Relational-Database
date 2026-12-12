@@ -1,0 +1,6 @@
+com\anvil\agent\AgentControllerTest$2.class
+com\anvil\agent\AgentControllerTest$1.class
+com\anvil\agent\AgentControllerTest$FailOnceJdbcTemplate.class
+com\anvil\agent\OutboxTransactionServiceTest.class
+com\anvil\agent\OutboxServiceContextTest.class
+com\anvil\agent\AgentControllerTest.class
