@@ -1,6 +1,8 @@
 package com.anvil.agent;
 
 import java.util.UUID;
+import java.util.Map;
+import java.util.TreeMap;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -44,6 +46,18 @@ public class PeerMetadataRepository {
                         + "FROM __anvil_peer_state WHERE singleton_id = 1",
                 (rs, row) -> new PersistentPeerState(rs.getString("peer_id"), rs.getLong("next_sequence"),
                         rs.getLong("hlc_physical"), rs.getInt("hlc_logical"), rs.getLong("schema_epoch")));
+    }
+
+    /** Returns knowledge accepted by the future inbound-apply path, never data merely staged from the relay. */
+    public Map<String, Long> readAppliedWatermarks(String localPeerId) {
+        ensureInitialized();
+        Map<String, Long> result = new TreeMap<>();
+        jdbc.query("SELECT origin_peer_id, last_sequence FROM __anvil_apply_watermark ORDER BY origin_peer_id",
+                (org.springframework.jdbc.core.RowCallbackHandler) rs -> {
+                    String origin = rs.getString(1);
+                    if (!origin.equals(localPeerId)) result.put(origin, rs.getLong(2));
+                });
+        return result;
     }
 
     public void update(PersistentPeerState state) {

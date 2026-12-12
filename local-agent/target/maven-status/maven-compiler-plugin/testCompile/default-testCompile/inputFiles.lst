@@ -1,3 +1,9 @@
 C:\Users\dteja\OneDrive\Documents\project\anvil\local-agent\src\test\java\com\anvil\agent\AgentControllerTest.java
+C:\Users\dteja\OneDrive\Documents\project\anvil\local-agent\src\test\java\com\anvil\agent\BaselineManifestTest.java
+C:\Users\dteja\OneDrive\Documents\project\anvil\local-agent\src\test\java\com\anvil\agent\BaselineVerifierTest.java
+C:\Users\dteja\OneDrive\Documents\project\anvil\local-agent\src\test\java\com\anvil\agent\CausalContextTest.java
+C:\Users\dteja\OneDrive\Documents\project\anvil\local-agent\src\test\java\com\anvil\agent\LocalSyncControllerTest.java
+C:\Users\dteja\OneDrive\Documents\project\anvil\local-agent\src\test\java\com\anvil\agent\LocalSyncServiceTest.java
 C:\Users\dteja\OneDrive\Documents\project\anvil\local-agent\src\test\java\com\anvil\agent\OutboxServiceContextTest.java
 C:\Users\dteja\OneDrive\Documents\project\anvil\local-agent\src\test\java\com\anvil\agent\OutboxTransactionServiceTest.java
+C:\Users\dteja\OneDrive\Documents\project\anvil\local-agent\src\test\java\com\anvil\agent\RelayHttpClientConfigurationTest.java

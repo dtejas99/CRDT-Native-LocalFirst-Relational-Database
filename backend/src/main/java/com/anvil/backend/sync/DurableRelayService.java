@@ -153,6 +153,8 @@ public class DurableRelayService {
         if (tx.hlcPhysical() < 0 || tx.hlcLogical() < 0) badRequest("transaction HLC is invalid");
         if (tx.events() == null || tx.events().size() != tx.eventCount())
             badRequest("transaction bundle is incomplete");
+        JsonNode transactionContext = null;
+        Integer transactionPayloadVersion = null;
         for (int ordinal = 0; ordinal < tx.eventCount(); ordinal++) {
             RelayEvent event = tx.events().get(ordinal);
             if (event == null) badRequest("event must not be null");
@@ -160,14 +162,23 @@ public class DurableRelayService {
             if (event.peerSequence() != tx.firstSequence() + ordinal || event.transactionOrdinal() != ordinal
                     || event.transactionEventCount() != tx.eventCount())
                 badRequest("event sequence, ordinal, or transaction count is inconsistent");
-            if (event.payloadVersion() != 1) badRequest("unsupported payloadVersion");
+            if (event.payloadVersion() != 1 && event.payloadVersion() != 2) badRequest("unsupported payloadVersion");
+            if (transactionPayloadVersion != null && transactionPayloadVersion != event.payloadVersion())
+                badRequest("a transaction cannot mix event payload versions");
+            transactionPayloadVersion = event.payloadVersion();
             if (event.payloadJson() == null || event.payloadJson().length() > MAX_EVENT_PAYLOAD_CHARS)
                 badRequest("event payload is missing or exceeds 256 KB");
-            validatePayload(authenticatedPeerId, tx, event);
+            JsonNode payload = validatePayload(authenticatedPeerId, tx, event);
+            if (event.payloadVersion() == 2) {
+                JsonNode context = payload.get("causalContext");
+                if (transactionContext != null && !transactionContext.equals(context))
+                    badRequest("all version-2 events in a transaction must share one causal context");
+                transactionContext = context;
+            }
         }
     }
 
-    private void validatePayload(String peerId, TransactionBundle tx, RelayEvent event) {
+    private JsonNode validatePayload(String peerId, TransactionBundle tx, RelayEvent event) {
         try {
             JsonNode body = mapper.readTree(event.payloadJson());
             if (body == null || !body.isObject()) badRequest("event payload must be a JSON object");
@@ -183,6 +194,7 @@ public class DurableRelayService {
                     || body.path("transactionHlcPhysical").asLong(-1) != tx.hlcPhysical()
                     || body.path("transactionHlcLogical").asInt(-1) != tx.hlcLogical())
                 badRequest("event payload metadata does not match its transaction envelope");
+            if (event.payloadVersion() == 2) validateCausalContext(body.get("causalContext"), peerId, tx);
             String operation = body.path("operation").asText("");
             JsonNode before = body.get("before");
             JsonNode after = body.get("after");
@@ -197,10 +209,28 @@ public class DurableRelayService {
             if (!key.path("columns").isArray() || key.path("columns").size() != 1
                     || !key.path("values").isArray() || key.path("values").size() != 1)
                 badRequest("only single-column primary keys are supported");
+            return body;
         } catch (ResponseStatusException e) {
             throw e;
         } catch (Exception e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "event payload is invalid JSON");
+        }
+    }
+
+    private void validateCausalContext(JsonNode context, String peerId, TransactionBundle tx) {
+        if (context == null || !context.isObject()) badRequest("version-2 event requires a causalContext object");
+        JsonNode ownSequence = context.get(peerId);
+        if (ownSequence == null || !ownSequence.isIntegralNumber() || !ownSequence.canConvertToLong()
+                || ownSequence.asLong() != tx.firstSequence() - 1)
+            badRequest("causalContext must include the sender's immediately preceding committed sequence");
+        var fields = context.fields();
+        while (fields.hasNext()) {
+            var entry = fields.next();
+            try { UUID.fromString(entry.getKey()); }
+            catch (IllegalArgumentException e) { badRequest("causalContext contains an invalid peer ID"); }
+            JsonNode sequence = entry.getValue();
+            if (!sequence.isIntegralNumber() || !sequence.canConvertToLong() || sequence.asLong() < 0)
+                badRequest("causalContext sequences must be non-negative integers");
         }
     }
 

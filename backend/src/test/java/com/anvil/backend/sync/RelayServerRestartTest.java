@@ -52,10 +52,9 @@ class RelayServerRestartTest {
 
     private static ConfigurableApplicationContext start(String jdbcUrl) {
         return new SpringApplicationBuilder(AnvilApplication.class).web(WebApplicationType.NONE)
-                .properties("spring.datasource.url=" + jdbcUrl,
-                        "anvil.relay.admin-token=restart-admin",
-                        "logging.level.root=ERROR")
-                .run();
+                .properties("logging.level.root=ERROR")
+                .run("--spring.datasource.url=" + jdbcUrl,
+                        "--anvil.relay.admin-token=restart-admin");
     }
 
     private static TransactionBundle transaction(String peer) throws Exception {

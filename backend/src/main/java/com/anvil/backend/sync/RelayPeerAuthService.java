@@ -27,22 +27,24 @@ public class RelayPeerAuthService {
     }
 
     public String register(String suppliedAdminToken, String peerId) {
-        if (adminToken.isBlank()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                "Peer registration is disabled until ANVIL_RELAY_ADMIN_TOKEN is configured");
-        if (!constantTimeEquals(adminToken, suppliedAdminToken))
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid relay administrator token");
-        if (peerId == null || peerId.length() != 36) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "peerId must be a UUID");
-        try {
-            if (!UUID.fromString(peerId).toString().equals(peerId)) throw new IllegalArgumentException();
-        } catch (IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "peerId must be a UUID");
-        }
+        requireAdmin(suppliedAdminToken, "Peer registration");
+        validatePeerId(peerId);
         String token = newToken();
         try {
             jdbc.update("INSERT INTO relay_peer (peer_id, token_hash, last_sequence) VALUES (?, ?, 0)", peerId, sha256(token));
         } catch (DuplicateKeyException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "peerId is already registered");
         }
+        return token;
+    }
+
+    /** Replaces only the peer's token hash; sequence and relay event data remain untouched. */
+    public String rotateToken(String suppliedAdminToken, String peerId) {
+        requireAdmin(suppliedAdminToken, "Peer token rotation");
+        validatePeerId(peerId);
+        String token = newToken();
+        int changed = jdbc.update("UPDATE relay_peer SET token_hash = ? WHERE peer_id = ?", sha256(token), peerId);
+        if (changed == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "peerId is not registered");
         return token;
     }
 
@@ -62,6 +64,22 @@ public class RelayPeerAuthService {
         byte[] token = new byte[32];
         RANDOM.nextBytes(token);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(token);
+    }
+
+    private void requireAdmin(String suppliedAdminToken, String action) {
+        if (adminToken.isBlank()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                action + " is disabled until ANVIL_RELAY_ADMIN_TOKEN is configured");
+        if (!constantTimeEquals(adminToken, suppliedAdminToken))
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid relay administrator token");
+    }
+
+    private static void validatePeerId(String peerId) {
+        if (peerId == null || peerId.length() != 36) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "peerId must be a UUID");
+        try {
+            if (!UUID.fromString(peerId).toString().equals(peerId)) throw new IllegalArgumentException();
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "peerId must be a UUID");
+        }
     }
 
     private static boolean constantTimeEquals(String expected, String supplied) {

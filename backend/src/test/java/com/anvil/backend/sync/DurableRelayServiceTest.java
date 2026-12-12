@@ -69,6 +69,40 @@ class DurableRelayServiceTest {
     }
 
     @Test
+    void acceptsVersionTwoCausalPayloadWithoutRewritingItAndKeepsVersionOneHistoryCompatible() throws Exception {
+        String sender = register();
+        String receiver = register();
+        TransactionBundle legacy = bundle(sender, 1, 1, 1000, 0);
+        relay.upload(sender, new UploadRequest(List.of(legacy)));
+
+        TransactionBundle versionTwo = versionTwoBundle(sender, 2);
+        relay.upload(sender, new UploadRequest(List.of(versionTwo)));
+        var downloaded = relay.download(receiver, new DownloadRequest(Map.of(sender, 0L)));
+
+        assertEquals(1, jdbc.queryForObject("SELECT payload_version FROM relay_event WHERE peer_sequence = 1", Integer.class));
+        assertEquals(2, jdbc.queryForObject("SELECT payload_version FROM relay_event WHERE peer_sequence = 2", Integer.class));
+        assertEquals(legacy.events().get(0).payloadJson(), jdbc.queryForObject(
+                "SELECT payload_json FROM relay_event WHERE peer_sequence = 1", String.class));
+        assertEquals(versionTwo.events().get(0).payloadJson(), jdbc.queryForObject(
+                "SELECT payload_json FROM relay_event WHERE peer_sequence = 2", String.class));
+        assertEquals(2, downloaded.transactions().size());
+        assertEquals(1, downloaded.transactions().get(0).events().get(0).payloadVersion());
+        assertEquals(2, downloaded.transactions().get(1).events().get(0).payloadVersion());
+    }
+
+    @Test
+    void rejectsTransactionsThatMixPayloadVersions() throws Exception {
+        String peer = register();
+        TransactionBundle mixed = mixedVersionBundle(peer);
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> relay.upload(peer, new UploadRequest(List.of(mixed))));
+
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM relay_event", Integer.class));
+    }
+
+    @Test
     void rejectsSequenceGapsIncompleteBundlesAndConflictingDuplicatePayloads() throws Exception {
         String peer = register();
         TransactionBundle gap = bundle(peer, 2, 1, 1000, 0);
@@ -198,6 +232,28 @@ class DurableRelayServiceTest {
                 new RelayEvent(firstEventId, 1, 0, 2, 1, eventJson(firstEventId, peerId, txId, 1, 0, 2, 1000, 0, "first")),
                 new RelayEvent(secondId, 2, 1, 2, 1, eventJson(secondId, peerId, txId, 2, 1, 2, 1000, 0, "second")));
         return new TransactionBundle(txId, peerId, 1, 2, 1000, 0, events);
+    }
+
+    private TransactionBundle versionTwoBundle(String peerId, long sequence) throws Exception {
+        String txId = UUID.randomUUID().toString();
+        String eventId = UUID.randomUUID().toString();
+        ObjectNode payload = mapper.readTree(eventJson(eventId, peerId, txId, sequence, 0, 1,
+                1001, 0, "version-two" )).deepCopy();
+        payload.putObject("causalContext").put(peerId, sequence - 1);
+        return new TransactionBundle(txId, peerId, sequence, 1, 1001, 0,
+                List.of(new RelayEvent(eventId, sequence, 0, 1, 2, mapper.writeValueAsString(payload))));
+    }
+
+    private TransactionBundle mixedVersionBundle(String peerId) throws Exception {
+        String txId = UUID.randomUUID().toString();
+        String firstId = UUID.randomUUID().toString();
+        String secondId = UUID.randomUUID().toString();
+        ObjectNode secondPayload = mapper.readTree(eventJson(secondId, peerId, txId, 2, 1, 2,
+                1000, 0, "second" )).deepCopy();
+        secondPayload.putObject("causalContext").put(peerId, 0);
+        return new TransactionBundle(txId, peerId, 1, 2, 1000, 0, List.of(
+                new RelayEvent(firstId, 1, 0, 2, 1, eventJson(firstId, peerId, txId, 1, 0, 2, 1000, 0, "first")),
+                new RelayEvent(secondId, 2, 1, 2, 2, mapper.writeValueAsString(secondPayload))));
     }
 
     private String eventJson(String eventId, String peer, String tx, long sequence, int ordinal, int count,

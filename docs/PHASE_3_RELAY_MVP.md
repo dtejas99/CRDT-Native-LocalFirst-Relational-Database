@@ -54,6 +54,29 @@ Request:
 
 Response: `{ "peerId": "...", "token": "<one-time-peer-bearer-token>" }`. This endpoint returns no event data. It returns `401` for a bad admin token, `409` for an already registered peer, and `503` when registration is disabled because the admin token is not configured.
 
+### Rotate an existing peer token
+
+`POST /sync/v1/peers/{peerId}/token/rotate`
+
+Header: `X-ANVIL-RELAY-ADMIN: <admin-token>`
+
+There is no request body. Example:
+
+```powershell
+$peerId = 'the-existing-peer-uuid'
+$rotation = Invoke-RestMethod -Method Post "http://127.0.0.1:8080/sync/v1/peers/$peerId/token/rotate" `
+  -Headers @{ 'X-ANVIL-RELAY-ADMIN' = $env:ANVIL_RELAY_ADMIN_TOKEN }
+$rotation
+```
+
+Response (returned once):
+
+```json
+{ "peerId": "<existing-peer-uuid>", "token": "<new-one-time-peer-bearer-token>" }
+```
+
+The relay generates a fresh cryptographically secure 32-byte token, replaces the stored SHA-256 token hash, and immediately rejects the previous token. The plaintext is returned only by this successful rotation response; it is not stored or recoverable afterward. Only the peer's token hash changes: its peer ID, sequence high-water mark, transactions, and events are preserved. A bad admin token returns `401`, an unknown peer ID returns `404`, a malformed peer ID returns `400`, and an unconfigured admin token returns `503`. The same loopback/HTTPS requirement for `/sync/v1/**` applies.
+
 ### Upload complete transaction bundles
 
 `POST /sync/v1/upload`

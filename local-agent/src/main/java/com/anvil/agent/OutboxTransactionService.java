@@ -60,6 +60,8 @@ public class OutboxTransactionService {
             // A concurrent retry may have committed while this transaction waited for the peer row.
             prior = metadata.findByRequestId(requestId, requestHash);
             if (prior != null) return prior;
+            CausalContext causalContext = CausalContext.forTransaction(previous.peerId(),
+                    previous.nextSequence() - 1, metadata.readAppliedWatermarks(previous.peerId()));
             int eventCount = events.size();
             long firstSequence = previous.nextSequence();
             long nextSequence = Math.addExact(firstSequence, eventCount);
@@ -75,7 +77,7 @@ public class OutboxTransactionService {
                             + "first_sequence, event_count, hlc_physical, hlc_logical, causal_context_json) "
                             + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     transactionId, requestId, requestHash, previous.peerId(), firstSequence,
-                    eventCount, hlcPhysical, hlcLogical, "{}");
+                    eventCount, hlcPhysical, hlcLogical, serializeCausalContext(causalContext));
 
             localWork.run();
             for (int ordinal = 0; ordinal < events.size(); ordinal++) {
@@ -106,6 +108,11 @@ public class OutboxTransactionService {
             prior = metadata.findByRequestId(requestId, requestHash);
             if (prior != null) return new GeneratedReceipt<T>(null, prior);
 
+            // Capture applied knowledge before the row mutation and sequence allocation. Staging cursors
+            // are intentionally excluded: only a future successful apply advances causal knowledge.
+            CausalContext causalContext = CausalContext.forTransaction(previous.peerId(),
+                    previous.nextSequence() - 1, metadata.readAppliedWatermarks(previous.peerId()));
+
             GeneratedBatch<T> batch = work.run();
             if (batch == null || batch.events() == null) throw new IllegalArgumentException("write callback returned no event batch");
             if (batch.events().isEmpty()) return new GeneratedReceipt<>(batch.result(), null);
@@ -122,7 +129,7 @@ public class OutboxTransactionService {
             String transactionId = UUID.randomUUID().toString();
             jdbc.update("INSERT INTO __anvil_transactions (transaction_id, request_id, request_hash, peer_id, first_sequence, event_count, hlc_physical, hlc_logical, causal_context_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     transactionId, requestId, requestHash, previous.peerId(), firstSequence, eventCount,
-                    hlcPhysical, hlcLogical, "{}");
+                    hlcPhysical, hlcLogical, serializeCausalContext(causalContext));
             for (int i = 0; i < eventCount; i++) {
                 OutboxEventDraft event = batch.events().get(i);
                 try {
@@ -136,9 +143,10 @@ public class OutboxTransactionService {
                     body.put("transactionHlcPhysical", hlcPhysical);
                     body.put("transactionHlcLogical", hlcLogical);
                     body.put("schemaEpoch", previous.schemaEpoch());
+                    body.set("causalContext", mapper.valueToTree(causalContext.frontier()));
                     jdbc.update("INSERT INTO __anvil_outbox (event_id, transaction_id, peer_id, peer_sequence, transaction_ordinal, transaction_event_count, payload_version, payload_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                             event.eventId(), transactionId, previous.peerId(), firstSequence + i, i, eventCount,
-                            event.payloadVersion(), mapper.writeValueAsString(body));
+                            2, mapper.writeValueAsString(body));
                 } catch (Exception e) {
                     throw new IllegalArgumentException("Could not persist generated outbox event", e);
                 }
@@ -151,6 +159,11 @@ public class OutboxTransactionService {
     public static String sha256(String input) {
         try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(input.getBytes(java.nio.charset.StandardCharsets.UTF_8))); }
         catch (Exception e) { throw new IllegalStateException("SHA-256 is unavailable", e); }
+    }
+
+    private String serializeCausalContext(CausalContext context) {
+        try { return mapper.writeValueAsString(context.frontier()); }
+        catch (Exception e) { throw new IllegalArgumentException("Could not serialize causal context", e); }
     }
 
     private void validate(String requestId, List<OutboxEventDraft> events, LocalWork localWork) {

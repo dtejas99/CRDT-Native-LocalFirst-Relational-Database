@@ -9,6 +9,7 @@ public final class RelayDtos {
 
     public record RegisterPeerRequest(String peerId) {}
     public record RegisterPeerResponse(String peerId, String token) {}
+    public record RotatePeerTokenResponse(String peerId, String token) {}
     public record RelayEvent(String eventId, long peerSequence, int transactionOrdinal,
                              int transactionEventCount, int payloadVersion, String payloadJson) {}
     public record TransactionBundle(String transactionId, String peerId, long firstSequence, int eventCount,

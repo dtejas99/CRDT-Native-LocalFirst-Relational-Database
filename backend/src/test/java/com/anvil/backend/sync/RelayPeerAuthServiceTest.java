@@ -10,6 +10,7 @@ import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 class RelayPeerAuthServiceTest {
@@ -48,5 +49,36 @@ class RelayPeerAuthServiceTest {
         assertThrows(ResponseStatusException.class, () -> auth.register("registration-admin-token", peer));
         assertThrows(ResponseStatusException.class, () -> auth.authenticate("Bearer not-a-peer-token"));
         assertThrows(ResponseStatusException.class, () -> auth.authenticate(null));
+    }
+
+    @Test
+    void rotationInvalidatesOldTokenStoresOnlyHashAndPreservesPeerSequence() {
+        String peer = UUID.randomUUID().toString();
+        String oldToken = auth.register("registration-admin-token", peer);
+        jdbc.update("UPDATE relay_peer SET last_sequence = 27 WHERE peer_id = ?", peer);
+
+        String newToken = auth.rotateToken("registration-admin-token", peer);
+
+        assertNotEquals(oldToken, newToken);
+        ResponseStatusException oldRejected = assertThrows(ResponseStatusException.class,
+                () -> auth.authenticate("Bearer " + oldToken));
+        assertEquals(HttpStatus.UNAUTHORIZED, oldRejected.getStatusCode());
+        assertEquals(peer, auth.authenticate("Bearer " + newToken));
+        assertEquals(RelayPeerAuthService.sha256(newToken), jdbc.queryForObject(
+                "SELECT token_hash FROM relay_peer WHERE peer_id = ?", String.class, peer));
+        assertEquals(27L, jdbc.queryForObject("SELECT last_sequence FROM relay_peer WHERE peer_id = ?", Long.class, peer));
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM relay_peer WHERE peer_id = ?", Integer.class, peer));
+    }
+
+    @Test
+    void rotationRejectsInvalidAdminTokenAndUnknownPeerId() {
+        String peer = UUID.randomUUID().toString();
+        ResponseStatusException badAdmin = assertThrows(ResponseStatusException.class,
+                () -> auth.rotateToken("wrong", peer));
+        assertEquals(HttpStatus.UNAUTHORIZED, badAdmin.getStatusCode());
+
+        ResponseStatusException missing = assertThrows(ResponseStatusException.class,
+                () -> auth.rotateToken("registration-admin-token", peer));
+        assertEquals(HttpStatus.NOT_FOUND, missing.getStatusCode());
     }
 }

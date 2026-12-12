@@ -80,6 +80,14 @@ final class AnvilMetadataSchema {
                   CONSTRAINT ck_anvil_watermark_sequence CHECK (last_sequence >= 0)
                 ) ENGINE=InnoDB
                 """);
+        create(jdbc, "__anvil_apply_watermark", """
+                CREATE TABLE IF NOT EXISTS __anvil_apply_watermark (
+                  origin_peer_id VARCHAR(36) NOT NULL PRIMARY KEY,
+                  last_sequence BIGINT NOT NULL DEFAULT 0,
+                  updated_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+                  CONSTRAINT ck_anvil_apply_watermark_sequence CHECK (last_sequence >= 0)
+                ) ENGINE=InnoDB
+                """);
         create(jdbc, "__anvil_inbox_transactions", """
                 CREATE TABLE IF NOT EXISTS __anvil_inbox_transactions (
                   transaction_id VARCHAR(36) NOT NULL PRIMARY KEY,

@@ -15,6 +15,7 @@ import java.util.UUID;
 import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Value;
 
 /** Captures only the deliberately restricted SQL mutation grammar into the local transactional outbox. */
 @Service
@@ -23,14 +24,20 @@ public class SqlChangeCaptureService {
     private final JdbcTemplate jdbc;
     private final OutboxTransactionService outbox;
     private final ObjectMapper mapper;
+    private final SynchronizedTableAllowlist allowlist;
 
-    public SqlChangeCaptureService(JdbcTemplate jdbc, OutboxTransactionService outbox, ObjectMapper mapper) {
+    public SqlChangeCaptureService(JdbcTemplate jdbc, OutboxTransactionService outbox, ObjectMapper mapper,
+                                   @Value("${anvil.sync.synchronized-tables:}") String synchronizedTables) {
         this.jdbc = jdbc;
         this.outbox = outbox;
         this.mapper = mapper;
+        this.allowlist = new SynchronizedTableAllowlist(synchronizedTables);
     }
 
     public Result execute(String requestId, String sql, SynchronizableSqlParser.Mutation mutation) {
+        if (mutation == null) throw unsupported("A supported SQL mutation is required");
+        if (!allowlist.allows(mutation.table()))
+            throw unsupported("Table is not in the ANVIL_SYNC_TABLES synchronized-table allowlist");
         String hash = OutboxTransactionService.sha256(sql);
         var recorded = outbox.recordGenerated(requestId, hash, () -> {
             Captured captured = jdbc.execute((ConnectionCallback<Captured>) connection -> apply(connection, mutation));

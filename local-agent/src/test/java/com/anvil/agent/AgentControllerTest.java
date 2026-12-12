@@ -30,7 +30,8 @@ class AgentControllerTest {
         jdbc = new JdbcTemplate(source);
         var metadata = new PeerMetadataRepository(jdbc);
         var outbox = new OutboxTransactionService(jdbc, metadata, new org.springframework.jdbc.datasource.DataSourceTransactionManager(source), new com.fasterxml.jackson.databind.ObjectMapper());
-        controller = new AgentController(source, metadata, new SqlChangeCaptureService(jdbc, outbox, new com.fasterxml.jackson.databind.ObjectMapper()));
+        controller = new AgentController(source, metadata, new SqlChangeCaptureService(jdbc, outbox,
+                new com.fasterxml.jackson.databind.ObjectMapper(), "students,student_rows"));
     }
 
     @Test
@@ -65,6 +66,21 @@ class AgentControllerTest {
         assertEquals(1, payload.get("peerSequence").asLong());
         assertTrue(payload.hasNonNull("transactionHlcPhysical"));
 
+    }
+
+    @Test
+    void rejectsNonAllowlistedWriteBeforeBusinessMutation() {
+        jdbc.execute("CREATE TABLE private_rows (id INT PRIMARY KEY, name VARCHAR(80) NOT NULL) ENGINE=InnoDB");
+        jdbc.update("INSERT INTO private_rows (id, name) VALUES (1, 'keep')");
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.execute(new AgentController.SqlRequest(
+                        "INSERT INTO private_rows (id, name) VALUES (2, 'reject')")));
+
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+        assertTrue(error.getReason().contains("ANVIL_SYNC_TABLES"));
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM private_rows", Integer.class));
+        assertEquals("keep", jdbc.queryForObject("SELECT name FROM private_rows WHERE id = 1", String.class));
     }
 
     @Test
@@ -133,7 +149,8 @@ class AgentControllerTest {
         FailOnceJdbcTemplate flakyJdbc = new FailOnceJdbcTemplate(source);
         var flakyMetadata = new PeerMetadataRepository(flakyJdbc);
         AgentController flakyController = new AgentController(source, flakyMetadata, new SqlChangeCaptureService(flakyJdbc,
-                new OutboxTransactionService(flakyJdbc, flakyMetadata, new org.springframework.jdbc.datasource.DataSourceTransactionManager(source), new com.fasterxml.jackson.databind.ObjectMapper()), new com.fasterxml.jackson.databind.ObjectMapper()));
+                new OutboxTransactionService(flakyJdbc, flakyMetadata, new org.springframework.jdbc.datasource.DataSourceTransactionManager(source), new com.fasterxml.jackson.databind.ObjectMapper()),
+                new com.fasterxml.jackson.databind.ObjectMapper(), "students,student_rows"));
 
         Map<String, Object> first = flakyController.status();
         assertEquals("UP", first.get("status"));
@@ -155,7 +172,8 @@ class AgentControllerTest {
             @Override public void execute(String sql) { statements.add(sql); }
         };
         AnvilMetadataSchema.ensure(ddlCapture);
-        assertEquals(7, statements.size());
+        assertEquals(8, statements.size());
+        assertTrue(statements.stream().anyMatch(sql -> sql.contains("__anvil_apply_watermark")));
         assertFalse(statements.stream().anyMatch(sql -> sql.toUpperCase(Locale.ROOT).contains("REFERENCES")));
     }
 

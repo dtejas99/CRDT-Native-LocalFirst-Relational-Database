@@ -22,12 +22,13 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 class RelayControllerTest {
     private final ObjectMapper mapper = new ObjectMapper();
     private MockMvc mvc;
+    private JdbcTemplate jdbc;
 
     @BeforeEach
     void setUp() {
         JdbcDataSource source = new JdbcDataSource();
         source.setURL("jdbc:h2:mem:relay_http_" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1");
-        JdbcTemplate jdbc = new JdbcTemplate(source);
+        jdbc = new JdbcTemplate(source);
         RelaySchemaInitializer.ensure(jdbc);
         var auth = new RelayPeerAuthService(jdbc, "one-time-admin-secret");
         var relay = new DurableRelayService(jdbc, new DataSourceTransactionManager(source), mapper);
@@ -63,6 +64,46 @@ class RelayControllerTest {
                         .header("Authorization", "Bearer " + senderToken).contentType("application/json")
                         .content(mapper.writeValueAsString(new UploadRequest(List.of()))))
                 .andExpect(status().is(426));
+
+        mvc.perform(post("/sync/v1/upload").with(request -> {
+                            request.setRemoteAddr("192.168.1.20");
+                            request.setSecure(true);
+                            return request;
+                        }).header("Authorization", "Bearer " + senderToken).contentType("application/json")
+                        .content(mapper.writeValueAsString(new UploadRequest(List.of()))))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void adminCanRotatePeerTokenAndOnlyTheNewTokenAuthenticates() throws Exception {
+        String peer = UUID.randomUUID().toString();
+        String oldToken = register(peer);
+        TransactionBundle existing = transaction(peer);
+        mvc.perform(post("/sync/v1/upload").header("Authorization", "Bearer " + oldToken)
+                        .contentType("application/json").content(mapper.writeValueAsString(new UploadRequest(List.of(existing)))))
+                .andExpect(status().isOk());
+        String response = mvc.perform(post("/sync/v1/peers/" + peer + "/token/rotate")
+                        .header("X-ANVIL-RELAY-ADMIN", "one-time-admin-secret"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.peerId").value(peer))
+                .andExpect(jsonPath("$.token").isString())
+                .andReturn().getResponse().getContentAsString();
+        String newToken = mapper.readTree(response).get("token").asText();
+
+        mvc.perform(post("/sync/v1/upload").header("Authorization", "Bearer " + oldToken)
+                        .contentType("application/json").content("{\"transactions\":[]}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/sync/v1/upload").header("Authorization", "Bearer " + newToken)
+                        .contentType("application/json").content("{\"transactions\":[]}"))
+                .andExpect(status().isOk());
+        org.junit.jupiter.api.Assertions.assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM relay_txn", Integer.class));
+        org.junit.jupiter.api.Assertions.assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM relay_event", Integer.class));
+        mvc.perform(post("/sync/v1/peers/" + UUID.randomUUID() + "/token/rotate")
+                        .header("X-ANVIL-RELAY-ADMIN", "one-time-admin-secret"))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/sync/v1/peers/" + peer + "/token/rotate")
+                        .header("X-ANVIL-RELAY-ADMIN", "wrong-admin-secret"))
+                .andExpect(status().isUnauthorized());
     }
 
     private String register(String peerId) throws Exception {
