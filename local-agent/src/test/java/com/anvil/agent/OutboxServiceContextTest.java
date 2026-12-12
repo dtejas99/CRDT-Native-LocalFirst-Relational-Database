@@ -17,6 +17,9 @@ class OutboxServiceContextTest {
                         "spring.datasource.username=sa", "spring.datasource.password=")
                 .run()) {
             assertNotNull(context.getBean(OutboxTransactionService.class));
+            assertNotNull(context.getBean(LocalSyncRepository.class));
+            assertNotNull(context.getBean(LocalSyncService.class));
+            assertNotNull(context.getBean(LocalSyncController.class));
         }
     }
 }

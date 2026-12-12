@@ -124,7 +124,7 @@ The response excludes events created by the authenticated requester and returns 
 
 ## Phase 3A boundaries
 
-The server is a durable event relay, not the authoritative database and not the in-memory simulator. It stores event payloads, peer token hashes, transaction metadata and sequence high-water marks only. There is no registration/list API that exposes payloads, no administrative payload dump route, and no retention/pruning yet. All registered peers can download complete event history from every other registered peer. Agent-side upload/download transport, local acknowledgement cursors, inbox application, and remote MySQL writes are subsequent phases.
+The server is a durable event relay, not the authoritative database and not the in-memory simulator. It stores event payloads, peer token hashes, transaction metadata and sequence high-water marks only. There is no registration/list API that exposes payloads or administrative payload dump route. Events are retained indefinitely; pruning is not implemented. All registered peers can download complete event history from every other registered peer. Phase 3B adds Agent-side upload/download transport, local acknowledgement cursors and inbox staging; see [PHASE_3B_LOCAL_TRANSPORT.md](PHASE_3B_LOCAL_TRANSPORT.md). Remote MySQL application and applied-event deduplication remain Phase 3C work.
 
 The H2 file contains readable event payloads. Restrict filesystem access and back it up as sensitive application data. There is no end-to-end encryption and no general conflict-resolution guarantee in this MVP.
 

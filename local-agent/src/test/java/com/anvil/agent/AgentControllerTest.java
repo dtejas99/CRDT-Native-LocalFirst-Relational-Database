@@ -155,7 +155,7 @@ class AgentControllerTest {
             @Override public void execute(String sql) { statements.add(sql); }
         };
         AnvilMetadataSchema.ensure(ddlCapture);
-        assertEquals(3, statements.size());
+        assertEquals(7, statements.size());
         assertFalse(statements.stream().anyMatch(sql -> sql.toUpperCase(Locale.ROOT).contains("REFERENCES")));
     }
 
